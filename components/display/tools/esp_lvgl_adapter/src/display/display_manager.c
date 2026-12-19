@@ -139,6 +139,21 @@ bool IRAM_ATTR display_manager_notify_frame_buf_complete_from_isr(lv_display_t *
     return node->bridge->notify_frame_buf_complete_from_isr(node->bridge);
 }
 
+/* BSD private bridge dispatch; caller holds adapter LVGL lock. */
+esp_err_t display_manager_bsd_copy_rgb565(lv_display_t *disp,
+                                         void *destination, size_t destination_bytes)
+{
+    if (!disp || !destination) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    esp_lv_adapter_display_node_t *node = display_manager_find_node(disp);
+    if (!node || !node->bridge || !node->bridge->bsd_copy_rgb565) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    return node->bridge->bsd_copy_rgb565(node->bridge, destination,
+                                         destination_bytes);
+}
+
 /* Buffer management */
 #if LVGL_VERSION_MAJOR >= 9
 static bool display_manager_prepare_buffers(esp_lv_adapter_display_node_t *node,
