@@ -22,6 +22,10 @@ extern "C" {
  *   PUBLIC API
  **********************/
 
+/* BSD experimental extension: call only with LVGL adapter lock held. */
+esp_err_t display_manager_bsd_copy_rgb565(lv_display_t *disp,
+                                         void *destination, size_t destination_bytes);
+
 /**
  * @brief Register a new display with the adapter
  *
