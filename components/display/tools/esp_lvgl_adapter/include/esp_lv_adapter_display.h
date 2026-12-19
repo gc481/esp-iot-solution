@@ -454,6 +454,21 @@ bool esp_lv_adapter_display_notify_frame_done_from_isr(lv_display_t *disp);
  */
 bool esp_lv_adapter_display_notify_frame_buf_complete_from_isr(lv_display_t *disp);
 
+/**
+ * @brief BSD experimental copy of a complete RGB565 frame into caller storage.
+ *
+ * Available only when CONFIG_ESP_LVGL_ADAPTER_BSD_CAPTURE_EXPERIMENTAL=y.
+ * Copies under the adapter LVGL mutex and NEVER returns a framebuffer pointer.
+ * Supports only LVGL 9, TRIPLE_PARTIAL, MIPI DSI, zero rotation, three RGB565
+ * full framebuffers and no dummy-draw. Does not allocate or write to storage.
+ *
+ * Caller must provide at least width*height*2 destination bytes and must NOT
+ * hold an SD/file lock while calling this function. Hardware validation of
+ * DMA/cache coherency remains mandatory before any production integration.
+ */
+esp_err_t esp_lv_adapter_bsd_copy_rgb565(lv_display_t *disp, void *destination,
+                                        size_t destination_bytes, int32_t timeout_ms);
+
 #ifdef __cplusplus
 }
 #endif
