@@ -761,6 +761,29 @@ void esp_lv_adapter_unlock(void)
     }
 }
 
+esp_err_t esp_lv_adapter_bsd_copy_rgb565(lv_display_t *disp, void *destination,
+                                        size_t destination_bytes, int32_t timeout_ms)
+{
+#if CONFIG_ESP_LVGL_ADAPTER_BSD_CAPTURE_EXPERIMENTAL
+    if (!disp || !destination) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    esp_err_t err = esp_lv_adapter_lock(timeout_ms);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = display_manager_bsd_copy_rgb565(disp, destination, destination_bytes);
+    esp_lv_adapter_unlock();
+    return err;
+#else
+    (void)disp;
+    (void)destination;
+    (void)destination_bytes;
+    (void)timeout_ms;
+    return ESP_ERR_NOT_SUPPORTED;
+#endif
+}
+
 esp_err_t esp_lv_adapter_report_activity(void)
 {
     ESP_RETURN_ON_FALSE(s_ctx.inited, ESP_ERR_INVALID_STATE, TAG, "Adapter not initialized");
