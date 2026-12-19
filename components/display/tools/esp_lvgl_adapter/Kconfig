@@ -112,4 +112,13 @@ config ESP_LVGL_ADAPTER_ENABLE_KNOB
         - Saves ~8-12KB of flash space
         - espressif/knob dependency can be removed from your project
 
+config ESP_LVGL_ADAPTER_BSD_CAPTURE_EXPERIMENTAL
+    bool "BSD experimental RGB565 framebuffer copy (requires hardware validation)"
+    default n
+    depends on IDF_TARGET_ESP32P4
+    help
+        Adds experimental adapter-owned RGB565 frame copy using LVGL mutex.
+        No application screenshot feature is enabled. Do NOT enable in
+        production without explicit hardware testing and DMA/cache review.
+
 endmenu
