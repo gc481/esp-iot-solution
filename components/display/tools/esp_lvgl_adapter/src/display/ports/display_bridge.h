@@ -124,6 +124,11 @@ struct esp_lv_adapter_display_bridge {
                                       const esp_lv_adapter_draw_bitmap_callbacks_t *cbs,
                                       void *user_ctx);
 
+    /* BSD extension: synchronous RGB565 snapshot under adapter LVGL mutex.
+     * Implemented only in LVGL 9 bridge, never returns internal pointers. */
+    esp_err_t (*bsd_copy_rgb565)(esp_lv_adapter_display_bridge_t *bridge,
+                                void *destination, size_t destination_bytes);
+
     /**
      * @brief Notify that LCD color transfer completed from an ISR.
      *
