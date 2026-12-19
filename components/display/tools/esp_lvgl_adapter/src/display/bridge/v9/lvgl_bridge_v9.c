@@ -166,6 +166,46 @@ typedef struct display_bridge_v9_hw_resource {
  **********************/
 static const char *TAG = "esp_lvgl:bridge_v9";
 
+/*
+ * BSD experimental RGB565 snapshot. Public entry point serializes this
+ * with LVGL flushes using the adapter mutex; the MIPI DMA reads frames
+ * but does not write pixels into the submitted display buffer. The ISR
+ * only advances pipeline queues. Never hold pipeline.lock over memcpy,
+ * and never write SD while LVGL mutex is held.
+ *
+ * Disabled by default: requires hardware validation for DMA/cache coherence.
+ */
+#if CONFIG_ESP_LVGL_ADAPTER_BSD_CAPTURE_EXPERIMENTAL && LVGL_VERSION_MAJOR >= 9
+static esp_err_t display_bridge_v9_bsd_copy_rgb565(esp_lv_adapter_display_bridge_t *bridge,
+                                                   void *destination, size_t destination_bytes)
+{
+    esp_lv_adapter_display_bridge_v9_t *impl = (esp_lv_adapter_display_bridge_v9_t *)bridge;
+    if (!impl || !destination) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (impl->cfg.base.tear_avoid_mode != ESP_LV_ADAPTER_TEAR_AVOID_MODE_TRIPLE_PARTIAL ||
+        impl->cfg.base.profile.interface != ESP_LV_ADAPTER_PANEL_IF_MIPI_DSI ||
+        impl->cfg.base.profile.rotation != ESP_LV_ADAPTER_ROTATE_0 ||
+        impl->runtime.frame_buffer_count != 3 ||
+        impl->runtime.color_bytes != 2 || impl->dummy_draw ||
+        !impl->disp_fb) {
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+    const size_t bytes = (size_t)impl->runtime.hor_res *
+                         (size_t)impl->runtime.ver_res * 2U;
+    if (impl->runtime.hor_res == 0 || impl->runtime.ver_res == 0 ||
+        impl->runtime.frame_buffer_size < bytes) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (destination_bytes < bytes) {
+        return ESP_ERR_INVALID_SIZE;
+    }
+    memcpy(destination, impl->disp_fb, bytes);
+    return ESP_OK;
+}
+#endif
+
+
 #if LVGL_VERSION_MAJOR >= 9
 #if CONFIG_SOC_PPA_SUPPORTED || CONFIG_SOC_DMA2D_SUPPORTED
 static display_bridge_v9_hw_resource_t hw_resource = {0};
@@ -1111,6 +1151,9 @@ esp_lv_adapter_display_bridge_t *esp_lv_adapter_display_bridge_v9_create(const e
 #endif
 
     impl->base.flush = display_bridge_v9_flush_entry;
+#if CONFIG_ESP_LVGL_ADAPTER_BSD_CAPTURE_EXPERIMENTAL
+    impl->base.bsd_copy_rgb565 = display_bridge_v9_bsd_copy_rgb565;
+#endif
     impl->base.destroy = display_bridge_v9_destroy;
     impl->base.set_dummy_draw = display_bridge_v9_set_dummy_draw;
     impl->base.set_dummy_draw_callbacks = display_bridge_v9_set_dummy_draw_callbacks;
